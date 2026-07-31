@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="LET Review Progress Tracker - Licensure Examination for Teachers personal preparation dashboard, checklist, and interactive notes system.">
+  <title>LET Review Progress Tracker</title>
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <div id="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-icon">L</div>
+        <div class="brand-info">
+          <h1>LET Progress</h1>
+          <p>Licensure Exam Tracker</p>
+        </div>
+      </div>
+
+      <!-- Sidebar Progress Widget -->
+      <div class="sidebar-progress">
+        <div class="sb-progress-header">
+          <span class="sb-progress-label">Overall Completion</span>
+          <span class="sb-progress-percent" id="sb-progress-percent">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="sb-progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav class="sidebar-nav">
+        <div class="nav-section-title">Navigation</div>
+        
+        <a href="#" class="nav-item active" data-view="dashboard">
+          <span class="nav-item-icon">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+          </span>
+          <span>Dashboard</span>
+        </a>
+
+        <div class="nav-section-title">LET Domains</div>
+
+        <a href="#" class="nav-item" data-view="domain-a">
+          <span class="nav-item-icon">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 14l9-5-9-5-9 5 9 5z"></path><path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0112 20.055a11.952 11.952 0 01-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"></path></svg>
+          </span>
+          <span>Domain A</span>
+          <span class="nav-item-badge" id="nav-badge-domain-a">0%</span>
+        </a>
+
+        <a href="#" class="nav-item" data-view="domain-b">
+          <span class="nav-item-icon">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+          </span>
+          <span>Domain B</span>
+          <span class="nav-item-badge" id="nav-badge-domain-b">0%</span>
+        </a>
+
+        <a href="#" class="nav-item" data-view="domain-c">
+          <span class="nav-item-icon">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+          </span>
+          <span>Domain C</span>
+          <span class="nav-item-badge" id="nav-badge-domain-c">0%</span>
+        </a>
+
+        <a href="#" class="nav-item" data-view="domain-d">
+          <span class="nav-item-icon">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+          </span>
+          <span>Domain D</span>
+          <span class="nav-item-badge" id="nav-badge-domain-d">0%</span>
+        </a>
+
+        <a href="#" class="nav-item" data-view="domain-e">
+          <span class="nav-item-icon">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+          </span>
+          <span>Domain E</span>
+          <span class="nav-item-badge" id="nav-badge-domain-e">0%</span>
+        </a>
+      </nav>
+
+      <!-- Sidebar Footer Tools -->
+      <div class="sidebar-footer">
+        <button class="btn-sidebar" id="btn-export">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+          Export Data JSON
+        </button>
+        
+        <button class="btn-sidebar" id="btn-import">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+          Import Data JSON
+        </button>
+        <input type="file" id="import-file-input" accept=".json" style="display: none;">
+
+        <button class="btn-sidebar" id="btn-reset" style="color: #f87171; border-color: rgba(239, 68, 68, 0.2);">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+          Reset All Data
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <!-- Top Header -->
+      <header class="top-header">
+        <div class="header-left">
+          <button class="mobile-menu-btn" id="btn-mobile-menu" aria-label="Toggle navigation menu">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+          </button>
+          
+          <div class="search-box">
+            <span class="search-icon">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+            </span>
+            <input type="text" class="search-input" id="search-input" placeholder="Search topics, objectives, or notes...">
+          </div>
+        </div>
+
+        <div class="header-right">
+          <button class="theme-toggle-btn" id="theme-toggle" title="Toggle Dark/Light mode">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+          </button>
+
+          <button class="btn-review-cta" id="btn-start-review">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            Start Review Session
+          </button>
+        </div>
+      </header>
+
+      <!-- View Container Container -->
+      <main class="page-container" id="view-container">
+        <!-- Rendered dynamically by app.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Review Session Pop-up Modal -->
+  <div class="modal-overlay" id="review-modal">
+    <div class="review-modal-card">
+      <div class="review-modal-header">
+        <div class="rm-badge">
+          <svg width="20" height="20" fill="none" stroke="var(--primary)" stroke-width="2" viewBox="0 0 24 24"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path></svg>
+          <span style="font-weight: 800; font-size: 1rem; color: var(--slate-800);">Review Session Mode</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 1rem;">
+          <span class="rm-count" id="rm-count">1 of 10 remaining</span>
+          <button class="btn-close-modal" id="btn-close-modal" aria-label="Close modal">&times;</button>
+        </div>
+      </div>
+
+      <div class="rm-objective-card">
+        <div class="rm-domain-label" id="rm-domain-label">Domain A • The Teaching Profession</div>
+        <div class="rm-topic-label" id="rm-topic-label">Topic 1 › Foundations of Teaching-Learning</div>
+        <h2 class="rm-title" id="rm-title">Objective Title Here</h2>
+        <p class="rm-desc" id="rm-desc">Objective description detail here...</p>
+      </div>
+
+      <div class="notes-container" style="margin-top: 0;">
+        <div class="notes-header">
+          <span class="notes-label">Study Notes for this Objective</span>
+        </div>
+        <textarea class="notes-textarea" id="rm-notes" style="min-height: 100px;" placeholder="Write your notes for this review topic here..."></textarea>
+      </div>
+
+      <div class="review-modal-actions">
+        <button class="btn-skip" id="btn-skip-review">Skip to Next</button>
+        <button class="btn-complete-next" id="btn-complete-next">Mark Completed &amp; Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
