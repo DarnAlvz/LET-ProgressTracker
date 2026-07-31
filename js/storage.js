@@ -7,40 +7,61 @@ const STORAGE_KEY = "let_review_tracker_v2";
 
 class LetTrackerStorage {
   constructor() {
-    this.data = this.loadData();
+    const loaded = this.loadData();
+    this.data = loaded.profEdData;
+    this.genData = loaded.genEdData;
   }
 
   /**
    * Load data from LocalStorage or initialize with default LET curriculum
    */
   loadData() {
+    const defaultProf = JSON.parse(JSON.stringify(INITIAL_LET_DATA));
+    const defaultGen = JSON.parse(JSON.stringify(INITIAL_GEN_ED_DATA));
+    let profData = defaultProf;
+    let genData = defaultGen;
+
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed;
+          profData = parsed;
+        } else if (parsed && typeof parsed === "object") {
+          if (Array.isArray(parsed.profEdData) && parsed.profEdData.length > 0) {
+            profData = parsed.profEdData;
+          }
+          if (Array.isArray(parsed.genEdData) && parsed.genEdData.length > 0) {
+            genData = parsed.genEdData;
+          }
         }
       }
     } catch (e) {
       console.warn("Failed to read from LocalStorage, initializing default data:", e);
     }
-    // Deep copy of initial dataset
-    const defaultData = JSON.parse(JSON.stringify(INITIAL_LET_DATA));
-    // Initialize completed status & notes fields
-    defaultData.forEach(domain => {
-      domain.topics.forEach(topic => {
-        topic.subtopics.forEach(sub => {
-          sub.objectives.forEach(obj => {
-            if (obj.completed === undefined) obj.completed = false;
-            if (obj.notes === undefined) obj.notes = "";
-            if (obj.date_updated === undefined) obj.date_updated = null;
+
+    const initializeDataset = (dataset) => {
+      dataset.forEach(domain => {
+        domain.topics.forEach(topic => {
+          topic.subtopics.forEach(sub => {
+            sub.objectives.forEach(obj => {
+              if (obj.completed === undefined) obj.completed = false;
+              if (obj.notes === undefined) obj.notes = "";
+              if (obj.date_updated === undefined) obj.date_updated = null;
+            });
           });
         });
       });
-    });
-    this.saveDataDirect(defaultData);
-    return defaultData;
+    };
+
+    initializeDataset(profData);
+    initializeDataset(genData);
+    this.saveDataDirect({ profEdData: profData, genEdData: genData });
+
+    return {
+      profEdData: profData,
+      genEdData: genData
+    };
   }
 
   /**
@@ -48,7 +69,7 @@ class LetTrackerStorage {
    */
   save() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ profEdData: this.data, genEdData: this.genData }));
     } catch (e) {
       console.error("Failed to save state to LocalStorage:", e);
     }
@@ -63,25 +84,32 @@ class LetTrackerStorage {
   }
 
   /**
-   * Get overall domain list
+   * Get overall domain list for Professional Education
    */
   getDomains() {
     return this.data;
   }
 
   /**
-   * Find domain by ID
+   * Get overall domain list for General Education
    */
-  getDomainById(domainId) {
-    return this.data.find(d => d.id === domainId);
+  getGenDomains() {
+    return this.genData;
   }
 
   /**
-   * Get all objectives across all domains flattened
+   * Find domain by ID in either dataset
    */
-  getAllObjectives() {
+  getDomainById(domainId) {
+    return this.data.find(d => d.id === domainId) || this.genData.find(d => d.id === domainId);
+  }
+
+  /**
+   * Get all objectives from a dataset flattened
+   */
+  getAllObjectivesFrom(dataset) {
     const list = [];
-    this.data.forEach(domain => {
+    dataset.forEach(domain => {
       domain.topics.forEach(topic => {
         topic.subtopics.forEach(sub => {
           sub.objectives.forEach(obj => {
@@ -101,19 +129,31 @@ class LetTrackerStorage {
   }
 
   /**
+   * Get all objectives across both Professional and General Education
+   */
+  getAllObjectives() {
+    return [
+      ...this.getAllObjectivesFrom(this.data),
+      ...this.getAllObjectivesFrom(this.genData)
+    ];
+  }
+
+  /**
    * Toggle objective completed status
    */
   toggleObjective(objId, isCompleted) {
     let found = false;
-    this.data.forEach(domain => {
-      domain.topics.forEach(topic => {
-        topic.subtopics.forEach(sub => {
-          sub.objectives.forEach(obj => {
-            if (obj.id === objId) {
-              obj.completed = typeof isCompleted === "boolean" ? isCompleted : !obj.completed;
-              obj.date_updated = new Date().toISOString();
-              found = true;
-            }
+    [this.data, this.genData].forEach(dataset => {
+      dataset.forEach(domain => {
+        domain.topics.forEach(topic => {
+          topic.subtopics.forEach(sub => {
+            sub.objectives.forEach(obj => {
+              if (obj.id === objId) {
+                obj.completed = typeof isCompleted === "boolean" ? isCompleted : !obj.completed;
+                obj.date_updated = new Date().toISOString();
+                found = true;
+              }
+            });
           });
         });
       });
@@ -129,15 +169,17 @@ class LetTrackerStorage {
    */
   saveNotes(objId, notesText) {
     let updatedObj = null;
-    this.data.forEach(domain => {
-      domain.topics.forEach(topic => {
-        topic.subtopics.forEach(sub => {
-          sub.objectives.forEach(obj => {
-            if (obj.id === objId) {
-              obj.notes = notesText;
-              obj.date_updated = new Date().toISOString();
-              updatedObj = obj;
-            }
+    [this.data, this.genData].forEach(dataset => {
+      dataset.forEach(domain => {
+        domain.topics.forEach(topic => {
+          topic.subtopics.forEach(sub => {
+            sub.objectives.forEach(obj => {
+              if (obj.id === objId) {
+                obj.notes = notesText;
+                obj.date_updated = new Date().toISOString();
+                updatedObj = obj;
+              }
+            });
           });
         });
       });
@@ -174,6 +216,42 @@ class LetTrackerStorage {
     const remainingObjectives = totalObjectives - completedObjectives;
     const overallPercentage = totalObjectives > 0 
       ? Math.round((completedObjectives / totalObjectives) * 100) 
+      : 0;
+
+    return {
+      totalDomains,
+      totalTopics,
+      totalObjectives,
+      completedObjectives,
+      remainingObjectives,
+      overallPercentage
+    };
+  }
+
+  /**
+   * General Education summary metrics
+   */
+  getGenSummaryStats() {
+    let totalDomains = this.genData.length;
+    let totalTopics = 0;
+    let totalObjectives = 0;
+    let completedObjectives = 0;
+
+    this.genData.forEach(domain => {
+      totalTopics += domain.topics.length;
+      domain.topics.forEach(topic => {
+        topic.subtopics.forEach(sub => {
+          sub.objectives.forEach(obj => {
+            totalObjectives += 1;
+            if (obj.completed) completedObjectives += 1;
+          });
+        });
+      });
+    });
+
+    const remainingObjectives = totalObjectives - completedObjectives;
+    const overallPercentage = totalObjectives > 0
+      ? Math.round((completedObjectives / totalObjectives) * 100)
       : 0;
 
     return {
@@ -254,7 +332,11 @@ class LetTrackerStorage {
    * Export all user data as JSON file
    */
   exportJSON() {
-    const jsonStr = JSON.stringify(this.data, null, 2);
+    const root = {
+      profEdData: this.data,
+      genEdData: this.genData
+    };
+    const jsonStr = JSON.stringify(root, null, 2);
     const blob = new Blob([jsonStr], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -274,6 +356,20 @@ class LetTrackerStorage {
       const parsed = JSON.parse(jsonString);
       if (Array.isArray(parsed) && parsed.length > 0) {
         this.data = parsed;
+        this.genData = JSON.parse(JSON.stringify(INITIAL_GEN_ED_DATA));
+        this.save();
+        return true;
+      }
+
+      if (parsed && typeof parsed === "object") {
+        if (Array.isArray(parsed.profEdData)) {
+          this.data = parsed.profEdData;
+        }
+        if (Array.isArray(parsed.genEdData)) {
+          this.genData = parsed.genEdData;
+        } else {
+          this.genData = JSON.parse(JSON.stringify(INITIAL_GEN_ED_DATA));
+        }
         this.save();
         return true;
       }
@@ -288,7 +384,9 @@ class LetTrackerStorage {
    */
   resetAll() {
     localStorage.removeItem(STORAGE_KEY);
-    this.data = this.loadData();
+    const loaded = this.loadData();
+    this.data = loaded.profEdData;
+    this.genData = loaded.genEdData;
   }
 }
 

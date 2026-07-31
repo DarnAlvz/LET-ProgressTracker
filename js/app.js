@@ -178,6 +178,12 @@ document.addEventListener("DOMContentLoaded", () => {
         badge.textContent = `${domStats.percentage}%`;
       }
     });
+
+    const genStats = storage.getGenSummaryStats();
+    const genBadge = document.getElementById("nav-badge-gen-ed");
+    if (genBadge) {
+      genBadge.textContent = `${genStats.overallPercentage}%`;
+    }
   }
 
   /**
@@ -188,11 +194,128 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (currentView === "dashboard") {
       renderDashboard();
+    } else if (currentView === "general-education") {
+      renderGeneralEducation();
     } else if (currentView.startsWith("domain-")) {
       renderDomainDetail(currentView);
     } else if (currentView === "search") {
       renderSearchResults();
     }
+  }
+
+  /**
+   * Render General Education Overview
+   */
+  function renderGeneralEducation() {
+    const stats = storage.getGenSummaryStats();
+    const domains = storage.getGenDomains();
+
+    let html = `
+      <div class="page-header">
+        <h1 class="page-title">General Education Progress</h1>
+        <p class="page-subtitle">General Education subjects with competencies, completion tracking, and personal notes.</p>
+      </div>
+
+      <div class="overall-progress-card">
+        <div class="op-header">
+          <div class="op-title-area">
+            <h2>General Education Completion</h2>
+            <p>${stats.completedObjectives} of ${stats.totalObjectives} objectives completed across ${stats.totalDomains} subjects</p>
+          </div>
+          <div class="op-percentage">${stats.overallPercentage}%</div>
+        </div>
+        <div class="op-progress-bar-bg">
+          <div class="op-progress-bar-fill" style="width: ${stats.overallPercentage}%"></div>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="stat-card">
+          <div class="stat-icon-wrapper blue">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+          </div>
+          <div class="stat-info">
+            <h3>${stats.totalDomains}</h3>
+            <p>Total Subjects</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrapper emerald">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          </div>
+          <div class="stat-info">
+            <h3>${stats.completedObjectives}</h3>
+            <p>Completed Objectives</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrapper slate">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+          </div>
+          <div class="stat-info">
+            <h3>${stats.totalObjectives}</h3>
+            <p>Total Objectives</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrapper amber">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+          </div>
+          <div class="stat-info">
+            <h3>${stats.remainingObjectives}</h3>
+            <p>Remaining Objectives</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title-row">
+        <h2>General Education Subjects</h2>
+      </div>
+
+      <div class="domain-cards-list">
+    `;
+
+    domains.forEach(domain => {
+      const domStats = storage.getDomainStats(domain.id);
+      html += `
+        <div class="domain-card" id="card-${domain.id}">
+          <div class="domain-card-header" onclick="window.toggleDomainCard('${domain.id}')">
+            <div class="domain-info-group">
+              <div class="domain-badge-col">
+                <span class="domain-badge">${domain.code}</span>
+                <span class="domain-item-count-badge">${domain.itemCount || 0} items</span>
+              </div>
+              <div class="domain-title-text">
+                <h3>${domain.title}</h3>
+                <p>${domain.description}</p>
+              </div>
+            </div>
+            <div class="domain-stats-group">
+              <div class="domain-progress-stat">
+                <div class="percent">${domStats.percentage}%</div>
+                <div class="count">${domStats.completedObjectives} / ${domStats.totalObjectives} objectives</div>
+              </div>
+              <div class="domain-progress-mini-bar">
+                <div class="domain-progress-mini-fill" style="width: ${domStats.percentage}%"></div>
+              </div>
+              <button class="btn-expand" aria-label="Expand subject competencies">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 9l-7 7-7-7"></path></svg>
+              </button>
+            </div>
+          </div>
+          <div class="domain-card-body">
+            ${renderDomainTopicsMarkup(domain)}
+          </div>
+        </div>
+      `;
+    });
+
+    html += `</div>`;
+    viewContainer.innerHTML = html;
+    attachObjectiveEventListeners();
   }
 
   /**
@@ -206,6 +329,15 @@ document.addEventListener("DOMContentLoaded", () => {
       <div class="page-header">
         <h1 class="page-title">LET Review Progress Tracker</h1>
         <p class="page-subtitle">Licensure Examination for Teachers — Professional Education Domains & Objectives</p>
+        <div class="dashboard-hero-badge">
+          <div class="badge-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L2 7l10 4 10-4-10-4z"></path><path d="M2 7l10 4 10-4"></path><path d="M6 10.5v4.5c0 4 4.5 6.5 6 6.5s6-2.5 6-6.5v-4.5"></path><path d="M10 12l2 2 4-4"></path></svg>
+          </div>
+          <div class="badge-content">
+            <span class="badge-title">PADAYON FUTURE LPT</span>
+            <span class="badge-subtitle">Your dedication today creates the educator you will become tomorrow.</span>
+          </div>
+        </div>
       </div>
 
       <!-- Overall Completion Banner -->

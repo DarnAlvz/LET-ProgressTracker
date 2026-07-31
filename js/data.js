@@ -643,3 +643,476 @@ const INITIAL_LET_DATA = [
     ]
   }
 ];
+
+const INITIAL_GEN_ED_DATA = [
+  {
+    id: "gen-ed-1",
+    code: "GE 1",
+    title: "Purposive Communication in English",
+    itemCount: 15,
+    description: "Use the English language with ease in effective communication.",
+    topics: [
+      {
+        id: "gen-ed-1-topic-1",
+        topicNumber: 1,
+        title: "Competency 1.1",
+        subtopics: [
+          {
+            id: "gen-ed-1-topic-1-sub-1",
+            title: "Competency 1.1",
+            description: "Use the English language with ease in effective communication.",
+            objectives: [
+              {
+                id: "gen-ed-1-obj-1",
+                title: "Use the English language with ease in effective communication.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "gen-ed-1-topic-2",
+        topicNumber: 2,
+        title: "Competency 1.2",
+        subtopics: [
+          {
+            id: "gen-ed-1-topic-2-sub-1",
+            title: "Competency 1.2",
+            description: "Use the English language confidently for special purposes.",
+            objectives: [
+              {
+                id: "gen-ed-1-obj-2",
+                title: "Use the English language confidently for special purposes.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "gen-ed-2",
+    code: "GE 2",
+    title: "Malayuning Komunikasyon sa Wikang Filipino",
+    itemCount: 15,
+    description: "Nagagamit ang wikang Filipino sa larangang akademiko.",
+    topics: [
+      {
+        id: "gen-ed-2-topic-1",
+        topicNumber: 1,
+        title: "Competency 2.1",
+        subtopics: [
+          {
+            id: "gen-ed-2-topic-1-sub-1",
+            title: "Competency 2.1",
+            description: "Nagagamit ang wikang Filipino sa larangang akademiko.",
+            objectives: [
+              {
+                id: "gen-ed-2-obj-1",
+                title: "Nagagamit ang wikang Filipino sa larangang akademiko.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "gen-ed-2-topic-2",
+        topicNumber: 2,
+        title: "Competency 2.2",
+        subtopics: [
+          {
+            id: "gen-ed-2-topic-2-sub-1",
+            title: "Competency 2.2",
+            description: "Nagagamit ang wikang Filipino sa iba't ibang uri ng sulatin.",
+            objectives: [
+              {
+                id: "gen-ed-2-obj-2",
+                title: "Nagagamit ang wikang Filipino sa iba't ibang uri ng sulatin.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "gen-ed-3",
+    code: "GE 3",
+    title: "Readings in Philippine History and Society",
+    itemCount: 15,
+    description: "Demonstrate understanding of the significant periods in Philippine history.",
+    topics: [
+      {
+        id: "gen-ed-3-topic-1",
+        topicNumber: 1,
+        title: "Competency 3.1",
+        subtopics: [
+          {
+            id: "gen-ed-3-topic-1-sub-1",
+            title: "Competency 3.1",
+            description: "Demonstrate understanding of the significant periods in Philippine history.",
+            objectives: [
+              {
+                id: "gen-ed-3-obj-1",
+                title: "Demonstrate understanding of the significant periods in Philippine history.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "gen-ed-3-topic-2",
+        topicNumber: 2,
+        title: "Competency 3.2",
+        subtopics: [
+          {
+            id: "gen-ed-3-topic-2-sub-1",
+            title: "Competency 3.2",
+            description: "Relate the significant periods of Philippine history with the transformation of society.",
+            objectives: [
+              {
+                id: "gen-ed-3-obj-2",
+                title: "Relate the significant periods of Philippine history with the transformation of society.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "gen-ed-4",
+    code: "GE 4",
+    title: "The Life and Works of Rizal",
+    itemCount: 15,
+    description: "Manifest the ability to analyze how the thoughts, works and valor of Rizal influenced the nation.",
+    topics: [
+      {
+        id: "gen-ed-4-topic-1",
+        topicNumber: 1,
+        title: "Competency 4.1",
+        subtopics: [
+          {
+            id: "gen-ed-4-topic-1-sub-1",
+            title: "Competency 4.1",
+            description: "Manifest the ability to analyze how the thoughts, works and valor of Rizal influenced the nation.",
+            objectives: [
+              {
+                id: "gen-ed-4-obj-1",
+                title: "Manifest the ability to analyze how the thoughts, works and valor of Rizal influenced the nation.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "gen-ed-4-topic-2",
+        topicNumber: 2,
+        title: "Competency 4.2",
+        subtopics: [
+          {
+            id: "gen-ed-4-topic-2-sub-1",
+            title: "Competency 4.2",
+            description: "Show how Rizal's feats of valor influenced the other Philippine heroes.",
+            objectives: [
+              {
+                id: "gen-ed-4-obj-2",
+                title: "Show how Rizal's feats of valor influenced the other Philippine heroes.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "gen-ed-5",
+    code: "GE 5",
+    title: "The Contemporary World",
+    itemCount: 15,
+    description: "Illustrate ways of relating global issues and concerns with local and global realities.",
+    topics: [
+      {
+        id: "gen-ed-5-topic-1",
+        topicNumber: 1,
+        title: "Competency 5.1",
+        subtopics: [
+          {
+            id: "gen-ed-5-topic-1-sub-1",
+            title: "Competency 5.1",
+            description: "Illustrate ways of relating global issues and concerns with local and global realities.",
+            objectives: [
+              {
+                id: "gen-ed-5-obj-1",
+                title: "Illustrate ways of relating global issues and concerns with local and global realities.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "gen-ed-5-topic-2",
+        topicNumber: 2,
+        title: "Competency 5.2",
+        subtopics: [
+          {
+            id: "gen-ed-5-topic-2-sub-1",
+            title: "Competency 5.2",
+            description: "Identify ways by which the Philippines may participate in efforts to mitigate global problems.",
+            objectives: [
+              {
+                id: "gen-ed-5-obj-2",
+                title: "Identify ways by which the Philippines may participate in efforts to mitigate global problems.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "gen-ed-6",
+    code: "GE 6",
+    title: "Art Appreciation",
+    itemCount: 15,
+    description: "Demonstrate the ability to interpret artistic creations as expressions of the finer things in life.",
+    topics: [
+      {
+        id: "gen-ed-6-topic-1",
+        topicNumber: 1,
+        title: "Competency 6.1",
+        subtopics: [
+          {
+            id: "gen-ed-6-topic-1-sub-1",
+            title: "Competency 6.1",
+            description: "Demonstrate the ability to interpret artistic creations as expressions of the finer things in life.",
+            objectives: [
+              {
+                id: "gen-ed-6-obj-1",
+                title: "Demonstrate the ability to interpret artistic creations as expressions of the finer things in life.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "gen-ed-6-topic-2",
+        topicNumber: 2,
+        title: "Competency 6.2",
+        subtopics: [
+          {
+            id: "gen-ed-6-topic-2-sub-1",
+            title: "Competency 6.2",
+            description: "Manifest informed appreciation of various forms of art.",
+            objectives: [
+              {
+                id: "gen-ed-6-obj-2",
+                title: "Manifest informed appreciation of various forms of art.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "gen-ed-7",
+    code: "GE 7",
+    title: "Science and Technology",
+    itemCount: 15,
+    description: "Use scientific knowledge to explain natural phenomena and protect Earth's resources.",
+    topics: [
+      {
+        id: "gen-ed-7-topic-1",
+        topicNumber: 1,
+        title: "Competency 7.1",
+        subtopics: [
+          {
+            id: "gen-ed-7-topic-1-sub-1",
+            title: "Competency 7.1",
+            description: "Use scientific knowledge to explain natural phenomena and protect Earth's resources.",
+            objectives: [
+              {
+                id: "gen-ed-7-obj-1",
+                title: "Use scientific knowledge to explain natural phenomena and protect Earth's resources.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "gen-ed-7-topic-2",
+        topicNumber: 2,
+        title: "Competency 7.2",
+        subtopics: [
+          {
+            id: "gen-ed-7-topic-2-sub-1",
+            title: "Competency 7.2",
+            description: "Utilize understanding of science to illustrate how technology has become beneficial to mankind.",
+            objectives: [
+              {
+                id: "gen-ed-7-obj-2",
+                title: "Utilize understanding of science to illustrate how technology has become beneficial to mankind.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "gen-ed-8",
+    code: "GE 8",
+    title: "Mathematics",
+    itemCount: 15,
+    description: "Exhibit competence in mathematical concepts and procedures.",
+    topics: [
+      {
+        id: "gen-ed-8-topic-1",
+        topicNumber: 1,
+        title: "Competency 8.1",
+        subtopics: [
+          {
+            id: "gen-ed-8-topic-1-sub-1",
+            title: "Competency 8.1",
+            description: "Exhibit competence in mathematical concepts and procedures.",
+            objectives: [
+              {
+                id: "gen-ed-8-obj-1",
+                title: "Exhibit competence in mathematical concepts and procedures.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "gen-ed-8-topic-2",
+        topicNumber: 2,
+        title: "Competency 8.2",
+        subtopics: [
+          {
+            id: "gen-ed-8-topic-2-sub-1",
+            title: "Competency 8.2",
+            description: "Relate Mathematics with the real and concrete through problems that occur in daily life.",
+            objectives: [
+              {
+                id: "gen-ed-8-obj-2",
+                title: "Relate Mathematics with the real and concrete through problems that occur in daily life.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "gen-ed-9",
+    code: "GE 9",
+    title: "Ethics",
+    itemCount: 15,
+    description: "Demonstrate understanding of what is good for individuals and society.",
+    topics: [
+      {
+        id: "gen-ed-9-topic-1",
+        topicNumber: 1,
+        title: "Competency 9.1",
+        subtopics: [
+          {
+            id: "gen-ed-9-topic-1-sub-1",
+            title: "Competency 9.1",
+            description: "Demonstrate understanding of what is good for individuals and society.",
+            objectives: [
+              {
+                id: "gen-ed-9-obj-1",
+                title: "Demonstrate understanding of what is good for individuals and society.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "gen-ed-9-topic-2",
+        topicNumber: 2,
+        title: "Competency 9.2",
+        subtopics: [
+          {
+            id: "gen-ed-9-topic-2-sub-1",
+            title: "Competency 9.2",
+            description: "Utilize logical inferential skills in resolving moral dilemmas.",
+            objectives: [
+              {
+                id: "gen-ed-9-obj-2",
+                title: "Utilize logical inferential skills in resolving moral dilemmas.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: "gen-ed-10",
+    code: "GE 10",
+    title: "Understanding the Self",
+    itemCount: 15,
+    description: "Show familiarity with the factors and forces that affect the development of self-identity.",
+    topics: [
+      {
+        id: "gen-ed-10-topic-1",
+        topicNumber: 1,
+        title: "Competency 10.1",
+        subtopics: [
+          {
+            id: "gen-ed-10-topic-1-sub-1",
+            title: "Competency 10.1",
+            description: "Show familiarity with the factors and forces that affect the development of self-identity.",
+            objectives: [
+              {
+                id: "gen-ed-10-obj-1",
+                title: "Show familiarity with the factors and forces that affect the development of self-identity.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "gen-ed-10-topic-2",
+        topicNumber: 2,
+        title: "Competency 10.2",
+        subtopics: [
+          {
+            id: "gen-ed-10-topic-2-sub-1",
+            title: "Competency 10.2",
+            description: "Demonstrate the commitment to accomplish self-understanding as the means to a successful teaching career.",
+            objectives: [
+              {
+                id: "gen-ed-10-obj-2",
+                title: "Demonstrate the commitment to accomplish self-understanding as the means to a successful teaching career.",
+                description: ""
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+];
