@@ -3,11 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="LET Review Progress Tracker - Licensure Examination for Teachers personal preparation dashboard, checklist, and interactive notes system.">
+  <meta name="description" content="LET Review Progress Tracker - Licensure Examination for Teachers personal preparation dashboard, checklist, mock exam tracker, and interactive notes system.">
   <title>LET Review Progress Tracker</title>
   
   <!-- CSS Stylesheet -->
   <link rel="stylesheet" href="css/styles.css">
+
+  <!-- Chart.js CDN for Mock Board Exam Visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 
@@ -42,6 +45,16 @@
             <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
           </span>
           <span>Dashboard</span>
+        </a>
+
+        <div class="nav-section-title">Mock Board Exam</div>
+
+        <a href="#" class="nav-item" data-view="mock-exam-tracker">
+          <span class="nav-item-icon">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+          </span>
+          <span>Mock Exam Tracker</span>
+          <span class="nav-item-badge nav-badge-mock" id="nav-badge-mock-exams">0</span>
         </a>
 
         <div class="nav-section-title">LET Domains</div>
@@ -187,6 +200,67 @@
     </div>
   </div>
 
+  <!-- Add / Edit Mock Exam Result Pop-up Modal -->
+  <div class="modal-overlay" id="mock-exam-modal">
+    <div class="review-modal-card mock-modal-card">
+      <div class="review-modal-header">
+        <div class="rm-badge">
+          <svg width="20" height="20" fill="none" stroke="var(--primary)" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+          <span style="font-weight: 800; font-size: 1.1rem; color: var(--slate-800);" id="mock-modal-title">Add Mock Exam Result</span>
+        </div>
+        <button class="btn-close-modal" id="btn-close-mock-modal" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="mock-exam-form" class="mock-form">
+        <input type="hidden" id="mock-exam-id" value="">
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="mock-exam-number" class="form-label">Mock Exam Number</label>
+            <input type="text" id="mock-exam-number" class="form-input" placeholder="e.g. Exam 1, Exam 2" required>
+          </div>
+
+          <div class="form-group">
+            <label for="mock-exam-date" class="form-label">Date Taken</label>
+            <input type="date" id="mock-exam-date" class="form-input" required>
+          </div>
+
+          <div class="form-group">
+            <label for="mock-exam-subject" class="form-label">Subject</label>
+            <select id="mock-exam-subject" class="form-select" required>
+              <option value="PROF ED">PROF ED (Professional Education)</option>
+              <option value="GEN ED">GEN ED (General Education)</option>
+              <option value="MAJORSHIP">MAJORSHIP</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="mock-exam-items" class="form-label">Total Number of Items</label>
+            <input type="number" id="mock-exam-items" class="form-input" min="1" max="1000" placeholder="100" required>
+          </div>
+
+          <div class="form-group">
+            <label for="mock-exam-score" class="form-label">Score Obtained</label>
+            <input type="number" id="mock-exam-score" class="form-input" min="0" max="1000" placeholder="85" required>
+          </div>
+
+          <div class="form-group form-preview-box">
+            <label class="form-label">Automatic Calculation</label>
+            <div class="live-calc-display">
+              <span class="live-pct-val" id="live-calc-pct">0%</span>
+              <span class="live-remark-badge badge-neutral" id="live-calc-remark">--</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="review-modal-actions" style="margin-top: 1.5rem;">
+          <button type="button" class="btn-skip" id="btn-cancel-mock-modal">Cancel</button>
+          <button type="submit" class="btn-complete-next" id="btn-save-mock-modal">Save Result</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Scripts -->
   <script src="js/data.js"></script>
   <script src="js/storage.js"></script>
@@ -194,3 +268,4 @@
 
 </body>
 </html>
+

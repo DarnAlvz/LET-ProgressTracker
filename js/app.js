@@ -7,12 +7,15 @@ document.addEventListener("DOMContentLoaded", () => {
   const storage = window.letStorage;
 
   // App State
-  let currentView = "dashboard"; // 'dashboard' | 'domain-a' | 'domain-b' | etc. | 'search'
+  let currentView = "dashboard"; // 'dashboard' | 'mock-exam-tracker' | 'domain-a' | 'domain-b' | etc. | 'search'
   let currentFilter = "all"; // 'all' | 'remaining' | 'completed'
+  let mockSubjectFilter = "ALL"; // 'ALL' | 'PROF ED' | 'GEN ED' | 'MAJORSHIP'
   let searchQuery = "";
   let reviewQueue = [];
   let currentReviewIndex = 0;
   let saveDebounceTimers = {};
+  let lineChartInstance = null;
+  let barChartInstance = null;
 
   // DOM Cache
   const viewContainer = document.getElementById("view-container");
@@ -30,6 +33,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const importFileInput = document.getElementById("import-file-input");
   const btnReset = document.getElementById("btn-reset");
   const themeToggle = document.getElementById("theme-toggle");
+
+  // Mock Exam Modal Cache
+  const mockModal = document.getElementById("mock-exam-modal");
+  const mockForm = document.getElementById("mock-exam-form");
+  const btnCloseMockModal = document.getElementById("btn-close-mock-modal");
+  const btnCancelMockModal = document.getElementById("btn-cancel-mock-modal");
+  const inputItems = document.getElementById("mock-exam-items");
+  const inputScore = document.getElementById("mock-exam-score");
 
   // Initial Setup
   init();
@@ -136,6 +147,21 @@ document.addEventListener("DOMContentLoaded", () => {
     if (themeToggle) {
       themeToggle.addEventListener("click", toggleTheme);
     }
+
+    // Mock Exam Modal Events
+    if (btnCloseMockModal) {
+      btnCloseMockModal.addEventListener("click", closeMockModal);
+    }
+    if (btnCancelMockModal) {
+      btnCancelMockModal.addEventListener("click", closeMockModal);
+    }
+    if (inputItems && inputScore) {
+      inputItems.addEventListener("input", updateLiveCalculation);
+      inputScore.addEventListener("input", updateLiveCalculation);
+    }
+    if (mockForm) {
+      mockForm.addEventListener("submit", handleMockFormSubmit);
+    }
   }
 
   function closeMobileSidebar() {
@@ -184,6 +210,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (genBadge) {
       genBadge.textContent = `${genStats.overallPercentage}%`;
     }
+
+    // Update mock exams badge count
+    const mockBadge = document.getElementById("nav-badge-mock-exams");
+    if (mockBadge && storage.getMockExams) {
+      const mockList = storage.getMockExams("ALL");
+      mockBadge.textContent = mockList.length;
+    }
   }
 
   /**
@@ -194,6 +227,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (currentView === "dashboard") {
       renderDashboard();
+    } else if (currentView === "mock-exam-tracker") {
+      renderMockExamTracker();
     } else if (currentView === "general-education") {
       renderGeneralEducation();
     } else if (currentView.startsWith("domain-")) {
@@ -831,8 +866,476 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   /**
+   * Render Mock Board Exam Progress Tracker View
+   */
+  function renderMockExamTracker() {
+    const summary = storage.getMockSummaryStats();
+    const subjectStats = storage.getSubjectPerformanceSummary();
+    const insights = storage.getAIPerformanceInsights();
+    const examRecords = storage.getMockExams(mockSubjectFilter);
+
+    let html = `
+      <div class="page-header page-header-flex">
+        <div>
+          <h1 class="page-title">Mock Board Exam Progress Tracker</h1>
+          <p class="page-subtitle">Record, monitor, and analyze your performance across PROF ED, GEN ED, and MAJORSHIP mock examinations.</p>
+        </div>
+        <button class="btn-review-cta" onclick="window.openMockModal()">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"></path></svg>
+          Add Mock Exam Result
+        </button>
+      </div>
+
+      <!-- Dashboard Summary Cards (5 Cards) -->
+      <div class="summary-grid mock-summary-grid">
+        <div class="stat-card">
+          <div class="stat-icon-wrapper blue">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+          </div>
+          <div class="stat-info">
+            <h3>${summary.totalExams}</h3>
+            <p>Total Exams</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrapper purple">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+          </div>
+          <div class="stat-info">
+            <h3>${summary.averageScore}%</h3>
+            <p>Average Score</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrapper emerald">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"></path></svg>
+          </div>
+          <div class="stat-info">
+            <h3>${summary.highestScore}%</h3>
+            <p>Highest Score</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrapper slate">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          </div>
+          <div class="stat-info">
+            <h3>${summary.latestScore}%</h3>
+            <p>Latest Exam Result</p>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon-wrapper ${summary.improvementPercent >= 0 ? 'emerald' : 'amber'}">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+          </div>
+          <div class="stat-info">
+            <h3>${summary.improvementSign}${summary.improvementPercent}%</h3>
+            <p>Improvement</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts & Visualizations Section -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>Score Progress Over Time</h3>
+            <span class="chart-subtitle">Chronological score trend across exam attempts</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="lineChartProgress"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <div class="chart-card-header">
+            <h3>Subject Performance Comparison</h3>
+            <span class="chart-subtitle">Average & Highest scores across PROF ED, GEN ED, MAJORSHIP</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="barChartComparison"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI-Style Performance Analysis Section -->
+      <div class="ai-insights-card">
+        <div class="ai-insights-header">
+          <div class="ai-icon-badge">
+            <svg width="22" height="22" fill="none" stroke="#8b5cf6" stroke-width="2" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+          </div>
+          <div>
+            <h2>AI Performance Insights & Recommendations</h2>
+            <p>Automated diagnostic feedback based on your mock exam results</p>
+          </div>
+        </div>
+        <div class="ai-insights-list">
+          ${insights.map(item => `
+            <div class="ai-insight-item">
+              <span class="ai-bullet">•</span>
+              <div class="ai-insight-text">${item}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- Subject Performance Summary Section -->
+      <div class="content-card" style="margin-top: 1.5rem;">
+        <div class="card-title-header">
+          <h2>Subject Performance Summary</h2>
+        </div>
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Average Score</th>
+                <th>Highest Score</th>
+                <th>Lowest Score</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${subjectStats.map(s => {
+                let badgeClass = "badge-amber";
+                if (s.status === "Excellent") badgeClass = "badge-emerald";
+                else if (s.status === "Good") badgeClass = "badge-blue";
+                else if (s.status === "Improving") badgeClass = "badge-amber";
+                else if (s.status === "Needs More Review") badgeClass = "badge-red";
+
+                return `
+                  <tr>
+                    <td><strong>${s.subject}</strong></td>
+                    <td><span class="score-pill">${s.averageScore}%</span></td>
+                    <td><span class="score-pill score-pill-high">${s.highestScore}%</span></td>
+                    <td><span class="score-pill score-pill-low">${s.lowestScore}%</span></td>
+                    <td><span class="status-badge ${badgeClass}">${s.status}</span></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mock Exam Records Table -->
+      <div class="content-card" style="margin-top: 1.5rem;">
+        <div class="table-controls-header">
+          <h2>Mock Exam Records</h2>
+          <div class="table-filter-group">
+            <span class="filter-label">Filter Subject:</span>
+            <button class="filter-chip ${mockSubjectFilter === 'ALL' ? 'active' : ''}" onclick="window.filterMockSubject('ALL')">All</button>
+            <button class="filter-chip ${mockSubjectFilter === 'PROF ED' ? 'active' : ''}" onclick="window.filterMockSubject('PROF ED')">PROF ED</button>
+            <button class="filter-chip ${mockSubjectFilter === 'GEN ED' ? 'active' : ''}" onclick="window.filterMockSubject('GEN ED')">GEN ED</button>
+            <button class="filter-chip ${mockSubjectFilter === 'MAJORSHIP' ? 'active' : ''}" onclick="window.filterMockSubject('MAJORSHIP')">MAJORSHIP</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Exam No.</th>
+                <th>Date</th>
+                <th>Subject</th>
+                <th>Total Items</th>
+                <th>Score</th>
+                <th>Percentage</th>
+                <th>Remarks</th>
+                <th style="text-align: right;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${examRecords.length === 0 ? `
+                <tr>
+                  <td colspan="8" style="text-align: center; padding: 2rem; color: var(--slate-500);">
+                    No mock exam records found for this subject filter.
+                  </td>
+                </tr>
+              ` : examRecords.map(item => {
+                let remarkBadgeClass = "badge-amber";
+                if (item.remarks === "Excellent") remarkBadgeClass = "badge-emerald";
+                else if (item.remarks === "Good") remarkBadgeClass = "badge-blue";
+                else if (item.remarks === "Needs Improvement") remarkBadgeClass = "badge-amber";
+                else remarkBadgeClass = "badge-red";
+
+                return `
+                  <tr>
+                    <td><strong>${escapeHtml(item.exam_number)}</strong></td>
+                    <td>${item.exam_date}</td>
+                    <td><span class="subject-tag">${item.subject}</span></td>
+                    <td>${item.total_items}</td>
+                    <td><strong>${item.score}</strong> / ${item.total_items}</td>
+                    <td><span class="score-pct-badge">${item.percentage}%</span></td>
+                    <td><span class="status-badge ${remarkBadgeClass}">${item.remarks}</span></td>
+                    <td style="text-align: right;">
+                      <button class="btn-action-icon" title="Edit Record" onclick="window.editMockExam(${item.id})">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                      </button>
+                      <button class="btn-action-icon btn-action-delete" title="Delete Record" onclick="window.deleteMockExam(${item.id})">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                      </button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+
+    viewContainer.innerHTML = html;
+
+    // Render Chart.js charts asynchronously after DOM insertion
+    setTimeout(() => {
+      renderMockCharts();
+    }, 50);
+  }
+
+  /**
+   * Render Line and Bar Charts using Chart.js
+   */
+  function renderMockCharts() {
+    if (typeof Chart === "undefined") {
+      console.warn("Chart.js library is not loaded.");
+      return;
+    }
+
+    const allExams = storage.getMockExams("ALL");
+    const subjectStats = storage.getSubjectPerformanceSummary();
+
+    // Destroy existing chart instances to avoid canvas reuse errors
+    if (lineChartInstance) {
+      lineChartInstance.destroy();
+      lineChartInstance = null;
+    }
+    if (barChartInstance) {
+      barChartInstance.destroy();
+      barChartInstance = null;
+    }
+
+    // 1. Line Chart: Score Progress Over Time
+    const lineCanvas = document.getElementById("lineChartProgress");
+    if (lineCanvas) {
+      const ctxLine = lineCanvas.getContext("2d");
+      const labels = allExams.map(e => `${e.exam_number} (${e.subject.split(' ')[0]})`);
+      const dataPoints = allExams.map(e => e.percentage);
+
+      lineChartInstance = new Chart(ctxLine, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Score Percentage (%)',
+            data: dataPoints,
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            pointBackgroundColor: '#2563eb'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `Score: ${ctx.parsed.y}%`
+              }
+            }
+          },
+          scales: {
+            y: {
+              min: 0,
+              max: 100,
+              ticks: {
+                callback: (val) => `${val}%`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // 2. Bar Chart: Subject Performance Comparison
+    const barCanvas = document.getElementById("barChartComparison");
+    if (barCanvas) {
+      const ctxBar = barCanvas.getContext("2d");
+      const barLabels = subjectStats.map(s => s.subject);
+      const avgScores = subjectStats.map(s => s.averageScore);
+      const maxScores = subjectStats.map(s => s.highestScore);
+
+      barChartInstance = new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+          labels: barLabels,
+          datasets: [
+            {
+              label: 'Average Score (%)',
+              data: avgScores,
+              backgroundColor: '#2563eb',
+              borderRadius: 6
+            },
+            {
+              label: 'Highest Score (%)',
+              data: maxScores,
+              backgroundColor: '#10b981',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top' },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y}%`
+              }
+            }
+          },
+          scales: {
+            y: {
+              min: 0,
+              max: 100,
+              ticks: {
+                callback: (val) => `${val}%`
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+
+  /**
+   * Modal and Form Handlers for Mock Exams
+   */
+  function openMockModal(editId = null) {
+    if (!mockModal) return;
+    const titleEl = document.getElementById("mock-modal-title");
+    const idInput = document.getElementById("mock-exam-id");
+    const numberInput = document.getElementById("mock-exam-number");
+    const dateInput = document.getElementById("mock-exam-date");
+    const subjectSelect = document.getElementById("mock-exam-subject");
+
+    if (editId) {
+      const record = storage.getMockExams("ALL").find(m => m.id === parseInt(editId, 10));
+      if (record) {
+        if (titleEl) titleEl.textContent = "Edit Mock Exam Result";
+        if (idInput) idInput.value = record.id;
+        if (numberInput) numberInput.value = record.exam_number;
+        if (dateInput) dateInput.value = record.exam_date;
+        if (subjectSelect) subjectSelect.value = record.subject;
+        if (inputItems) inputItems.value = record.total_items;
+        if (inputScore) inputScore.value = record.score;
+      }
+    } else {
+      if (titleEl) titleEl.textContent = "Add Mock Exam Result";
+      if (idInput) idInput.value = "";
+      const count = storage.getMockExams("ALL").length + 1;
+      if (numberInput) numberInput.value = `Exam ${count}`;
+      if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
+      if (subjectSelect) subjectSelect.value = "PROF ED";
+      if (inputItems) inputItems.value = 100;
+      if (inputScore) inputScore.value = "";
+    }
+
+    updateLiveCalculation();
+    mockModal.classList.add("active");
+  }
+
+  function closeMockModal() {
+    if (mockModal) mockModal.classList.remove("active");
+  }
+
+  function updateLiveCalculation() {
+    const items = parseInt(inputItems?.value, 10) || 0;
+    const score = parseInt(inputScore?.value, 10) || 0;
+    const pctEl = document.getElementById("live-calc-pct");
+    const remarkEl = document.getElementById("live-calc-remark");
+
+    if (items <= 0) {
+      if (pctEl) pctEl.textContent = "0%";
+      if (remarkEl) {
+        remarkEl.textContent = "--";
+        remarkEl.className = "live-remark-badge badge-neutral";
+      }
+      return;
+    }
+
+    const pct = Math.round((score / items) * 100);
+    const remark = storage.computeRemarks(pct);
+
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    if (remarkEl) {
+      remarkEl.textContent = remark;
+      let badgeClass = "badge-neutral";
+      if (remark === "Excellent") badgeClass = "badge-emerald";
+      else if (remark === "Good") badgeClass = "badge-blue";
+      else if (remark === "Needs Improvement") badgeClass = "badge-amber";
+      else if (remark === "Needs More Review") badgeClass = "badge-red";
+      remarkEl.className = `live-remark-badge ${badgeClass}`;
+    }
+  }
+
+  function handleMockFormSubmit(e) {
+    e.preventDefault();
+    const id = document.getElementById("mock-exam-id")?.value;
+    const exam_number = document.getElementById("mock-exam-number")?.value.trim();
+    const exam_date = document.getElementById("mock-exam-date")?.value;
+    const subject = document.getElementById("mock-exam-subject")?.value;
+    const total_items = parseInt(inputItems?.value, 10) || 100;
+    const score = parseInt(inputScore?.value, 10) || 0;
+
+    if (score > total_items) {
+      alert("Score obtained cannot exceed total number of items!");
+      return;
+    }
+
+    if (id) {
+      storage.updateMockExam(id, { exam_number, exam_date, subject, total_items, score });
+      showToast("Updated mock exam record!");
+    } else {
+      storage.addMockExam({ exam_number, exam_date, subject, total_items, score });
+      showToast("Added new mock exam result!");
+    }
+
+    closeMockModal();
+    updateSidebarProgress();
+    render();
+  }
+
+  /**
    * Window Level Helper Functions for inline onclicks
    */
+  window.openMockModal = openMockModal;
+  window.editMockExam = function(id) {
+    openMockModal(id);
+  };
+  window.deleteMockExam = function(id) {
+    if (confirm("Are you sure you want to delete this mock exam result?")) {
+      storage.deleteMockExam(id);
+      updateSidebarProgress();
+      render();
+      showToast("Mock exam record deleted.");
+    }
+  };
+  window.filterMockSubject = function(sub) {
+    mockSubjectFilter = sub;
+    render();
+  };
+
   window.toggleDomainCard = function(domainId) {
     const card = document.getElementById(`card-${domainId}`);
     if (card) {

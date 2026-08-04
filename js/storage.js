@@ -10,16 +10,20 @@ class LetTrackerStorage {
     const loaded = this.loadData();
     this.data = loaded.profEdData;
     this.genData = loaded.genEdData;
+    this.mockExams = loaded.mockExamData;
   }
 
   /**
-   * Load data from LocalStorage or initialize with default LET curriculum
+   * Load data from LocalStorage or initialize with default LET curriculum and mock exams
    */
   loadData() {
     const defaultProf = JSON.parse(JSON.stringify(INITIAL_LET_DATA));
     const defaultGen = JSON.parse(JSON.stringify(INITIAL_GEN_ED_DATA));
+    const defaultMockExams = [];
+
     let profData = defaultProf;
     let genData = defaultGen;
+    let mockExamData = defaultMockExams;
 
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -33,6 +37,9 @@ class LetTrackerStorage {
           }
           if (Array.isArray(parsed.genEdData) && parsed.genEdData.length > 0) {
             genData = parsed.genEdData;
+          }
+          if (Array.isArray(parsed.mockExamData)) {
+            mockExamData = parsed.mockExamData;
           }
         }
       }
@@ -56,11 +63,12 @@ class LetTrackerStorage {
 
     initializeDataset(profData);
     initializeDataset(genData);
-    this.saveDataDirect({ profEdData: profData, genEdData: genData });
+    this.saveDataDirect({ profEdData: profData, genEdData: genData, mockExamData: mockExamData });
 
     return {
       profEdData: profData,
-      genEdData: genData
+      genEdData: genData,
+      mockExamData: mockExamData
     };
   }
 
@@ -69,7 +77,11 @@ class LetTrackerStorage {
    */
   save() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ profEdData: this.data, genEdData: this.genData }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ 
+        profEdData: this.data, 
+        genEdData: this.genData,
+        mockExamData: this.mockExams
+      }));
     } catch (e) {
       console.error("Failed to save state to LocalStorage:", e);
     }
@@ -329,12 +341,257 @@ class LetTrackerStorage {
   }
 
   /**
+   * Calculate auto-remarks based on percentage score:
+   * 90-100% = Excellent
+   * 80-89% = Good
+   * 70-79% = Needs Improvement
+   * Below 70% = Needs More Review
+   */
+  computeRemarks(percentage) {
+    const pct = parseFloat(percentage);
+    if (isNaN(pct)) return "Needs More Review";
+    if (pct >= 90) return "Excellent";
+    if (pct >= 80) return "Good";
+    if (pct >= 70) return "Needs Improvement";
+    return "Needs More Review";
+  }
+
+  /**
+   * Get list of mock exams, optionally filtered by subject ('ALL' | 'PROF ED' | 'GEN ED' | 'MAJORSHIP')
+   */
+  getMockExams(subjectFilter = "ALL") {
+    if (!this.mockExams) this.mockExams = [];
+    let list = [...this.mockExams];
+    if (subjectFilter && subjectFilter !== "ALL") {
+      list = list.filter(item => item.subject === subjectFilter);
+    }
+    // Sort by exam_date ascending or by ID ascending for timeline
+    return list.sort((a, b) => new Date(a.exam_date) - new Date(b.exam_date) || a.id - b.id);
+  }
+
+  /**
+   * Add a new Mock Exam Result
+   */
+  addMockExam(payload) {
+    if (!this.mockExams) this.mockExams = [];
+    const totalItems = parseInt(payload.total_items, 10) || 100;
+    const score = parseInt(payload.score, 10) || 0;
+    const percentage = parseFloat(((score / totalItems) * 100).toFixed(2));
+    const remarks = this.computeRemarks(percentage);
+
+    const newId = this.mockExams.length > 0 ? Math.max(...this.mockExams.map(m => m.id)) + 1 : 1;
+    const record = {
+      id: newId,
+      user_id: 1,
+      exam_number: payload.exam_number || `Exam ${newId}`,
+      exam_date: payload.exam_date || new Date().toISOString().slice(0, 10),
+      subject: payload.subject || "PROF ED",
+      total_items: totalItems,
+      score: score,
+      percentage: percentage,
+      remarks: remarks,
+      created_at: new Date().toISOString()
+    };
+
+    this.mockExams.push(record);
+    this.save();
+    return record;
+  }
+
+  /**
+   * Update an existing Mock Exam Result by ID
+   */
+  updateMockExam(id, payload) {
+    if (!this.mockExams) return null;
+    const index = this.mockExams.findIndex(m => m.id === parseInt(id, 10));
+    if (index === -1) return null;
+
+    const totalItems = parseInt(payload.total_items, 10) || this.mockExams[index].total_items;
+    const score = parseInt(payload.score, 10) !== undefined ? parseInt(payload.score, 10) : this.mockExams[index].score;
+    const percentage = parseFloat(((score / totalItems) * 100).toFixed(2));
+    const remarks = this.computeRemarks(percentage);
+
+    this.mockExams[index] = {
+      ...this.mockExams[index],
+      exam_number: payload.exam_number || this.mockExams[index].exam_number,
+      exam_date: payload.exam_date || this.mockExams[index].exam_date,
+      subject: payload.subject || this.mockExams[index].subject,
+      total_items: totalItems,
+      score: score,
+      percentage: percentage,
+      remarks: remarks
+    };
+
+    this.save();
+    return this.mockExams[index];
+  }
+
+  /**
+   * Delete a Mock Exam Result by ID
+   */
+  deleteMockExam(id) {
+    if (!this.mockExams) return false;
+    const initialLen = this.mockExams.length;
+    this.mockExams = this.mockExams.filter(m => m.id !== parseInt(id, 10));
+    if (this.mockExams.length < initialLen) {
+      this.save();
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Compute overall Mock Exam summary metrics for Top Cards:
+   * 1. Total Mock Exams Taken
+   * 2. Overall Average Score (%)
+   * 3. Highest Score Achieved (%)
+   * 4. Latest Exam Result (%)
+   * 5. Progress Improvement Percentage (%)
+   */
+  getMockSummaryStats() {
+    const list = this.getMockExams("ALL");
+    if (list.length === 0) {
+      return {
+        totalExams: 0,
+        averageScore: 0,
+        highestScore: 0,
+        latestScore: 0,
+        improvementPercent: 0,
+        improvementSign: ""
+      };
+    }
+
+    const totalExams = list.length;
+    const totalPercentage = list.reduce((sum, item) => sum + item.percentage, 0);
+    const averageScore = Math.round(totalPercentage / totalExams);
+    const highestScore = Math.round(Math.max(...list.map(item => item.percentage)));
+    const latestExam = list[list.length - 1];
+    const latestScore = Math.round(latestExam ? latestExam.percentage : 0);
+
+    // Calculate Improvement: Latest score vs First exam score (or average of initial attempts)
+    const firstExam = list[0];
+    const firstScore = firstExam ? firstExam.percentage : latestScore;
+    const improvementRaw = Math.round(latestScore - firstScore);
+    const improvementSign = improvementRaw >= 0 ? "+" : "";
+
+    return {
+      totalExams,
+      averageScore,
+      highestScore,
+      latestScore,
+      improvementPercent: improvementRaw,
+      improvementSign
+    };
+  }
+
+  /**
+   * Compute Subject Performance Summary:
+   * Subject | Average Score | Highest Score | Lowest Score | Status
+   */
+  getSubjectPerformanceSummary() {
+    const subjects = ["PROF ED", "GEN ED", "MAJORSHIP"];
+    const list = this.getMockExams("ALL");
+
+    return subjects.map(sub => {
+      const subExams = list.filter(e => e.subject === sub);
+      if (subExams.length === 0) {
+        return {
+          subject: sub,
+          averageScore: 0,
+          highestScore: 0,
+          lowestScore: 0,
+          status: "Needs More Review",
+          count: 0
+        };
+      }
+
+      const totalPct = subExams.reduce((acc, curr) => acc + curr.percentage, 0);
+      const averageScore = Math.round(totalPct / subExams.length);
+      const highestScore = Math.round(Math.max(...subExams.map(e => e.percentage)));
+      const lowestScore = Math.round(Math.min(...subExams.map(e => e.percentage)));
+
+      // Determine Status based on average & trend
+      let status = "Needs More Review";
+      if (averageScore >= 90) {
+        status = "Excellent";
+      } else if (averageScore >= 80) {
+        status = "Good";
+      } else if (averageScore >= 70 || (subExams.length > 1 && subExams[subExams.length - 1].percentage > subExams[0].percentage)) {
+        status = "Improving";
+      }
+
+      return {
+        subject: sub,
+        averageScore,
+        highestScore,
+        lowestScore,
+        status,
+        count: subExams.length
+      };
+    });
+  }
+
+  /**
+   * Generate AI-Style Performance Insights based on exam history and subject metrics
+   */
+  getAIPerformanceInsights() {
+    const list = this.getMockExams("ALL");
+    const insights = [];
+
+    if (list.length === 0) {
+      return [
+        "Welcome to your Mock Board Exam Tracker! Start by recording your first mock exam result to unlock personalized AI performance insights and progress analytics."
+      ];
+    }
+
+    const subjectStats = this.getSubjectPerformanceSummary();
+    const sortedStats = [...subjectStats].sort((a, b) => b.averageScore - a.averageScore);
+    const topSubject = sortedStats[0];
+    const weakSubject = sortedStats[sortedStats.length - 1];
+    const summary = this.getMockSummaryStats();
+
+    // Insight 1: Highest Performing Subject
+    if (topSubject && topSubject.count > 0) {
+      if (topSubject.averageScore >= 85) {
+        insights.push(`Your <strong>${topSubject.subject}</strong> score shows consistent strength with an average of <strong>${topSubject.averageScore}%</strong>. Continue maintaining your review schedule and reinforcing high-yield concepts.`);
+      } else {
+        insights.push(`Your highest performing area is <strong>${topSubject.subject}</strong> (avg: <strong>${topSubject.averageScore}%</strong>). Keep pushing to reach the 90%+ mastery target.`);
+      }
+    }
+
+    // Insight 2: Area Needing Focus & Strategic Recommendation
+    if (weakSubject && weakSubject.subject !== topSubject?.subject && weakSubject.count > 0) {
+      if (weakSubject.subject === "PROF ED") {
+        insights.push(`Your <strong>PROF ED</strong> score (avg: <strong>${weakSubject.averageScore}%</strong>) needs more attention. Focus on educational theories, child & adolescent development, assessment of learning, and teaching strategies.`);
+      } else if (weakSubject.subject === "GEN ED") {
+        insights.push(`Your <strong>GEN ED</strong> score (avg: <strong>${weakSubject.averageScore}%</strong>) has room for growth. Dedicate extra review time to general mathematics, science concepts, literature, and social sciences.`);
+      } else if (weakSubject.subject === "MAJORSHIP") {
+        insights.push(`Your <strong>MAJORSHIP</strong> score (avg: <strong>${weakSubject.averageScore}%</strong>) requires deeper review. Allocate structured time for specialized major topics and practice board-style problem solving.`);
+      }
+    } else if (weakSubject && weakSubject.count === 0) {
+      insights.push(`You haven't recorded any mock exam for <strong>${weakSubject.subject}</strong> yet. Take a mock test soon to evaluate your baseline readiness.`);
+    }
+
+    // Insight 3: Progress & Trend Analysis
+    if (summary.improvementPercent > 0) {
+      insights.push(`Great progress! Your exam scores show an overall improvement of <strong>${summary.improvementSign}${summary.improvementPercent}%</strong> from your initial test attempt. Consistency is key to passing the board exam!`);
+    } else if (summary.improvementPercent < 0) {
+      insights.push(`Your latest score dipped slightly by <strong>${summary.improvementPercent}%</strong>. Review your missed items from the last test to identify conceptual gaps before taking the next attempt.`);
+    } else {
+      insights.push(`Your overall average score is currently stable at <strong>${summary.averageScore}%</strong>. Aim to increase item recall speed and focus on weak subtopics.`);
+    }
+
+    return insights;
+  }
+
+  /**
    * Export all user data as JSON file
    */
   exportJSON() {
     const root = {
       profEdData: this.data,
-      genEdData: this.genData
+      genEdData: this.genData,
+      mockExamData: this.mockExams
     };
     const jsonStr = JSON.stringify(root, null, 2);
     const blob = new Blob([jsonStr], { type: "application/json" });
@@ -370,6 +627,9 @@ class LetTrackerStorage {
         } else {
           this.genData = JSON.parse(JSON.stringify(INITIAL_GEN_ED_DATA));
         }
+        if (Array.isArray(parsed.mockExamData)) {
+          this.mockExams = parsed.mockExamData;
+        }
         this.save();
         return true;
       }
@@ -387,8 +647,10 @@ class LetTrackerStorage {
     const loaded = this.loadData();
     this.data = loaded.profEdData;
     this.genData = loaded.genEdData;
+    this.mockExams = loaded.mockExamData;
   }
 }
 
 // Global instance
 window.letStorage = new LetTrackerStorage();
+
